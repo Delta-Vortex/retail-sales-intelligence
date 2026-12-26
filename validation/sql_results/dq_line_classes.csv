@@ -1,0 +1,26 @@
+line_class,product_code,revenue_component,row_count,value
+Delivery,C2,Cancelled sales,2,-65.0
+Delivery,C2,Excluded: zero price,1,0.0
+Delivery,C2,Gross sales,141,7051.0
+Delivery,DOT,Cancelled sales,1,-3.29
+Delivery,DOT,Excluded: zero price,3,0.0
+Delivery,DOT,Gross sales,706,206248.77
+Delivery,POST,Cancelled sales,126,-11871.24
+Delivery,POST,Excluded: zero price,4,0.0
+Delivery,POST,Gross sales,1126,78101.88
+Discount,D,Discounts,77,-5696.22
+Gift voucher,GIFT_0001_10,Excluded: zero price,1,0.0
+Gift voucher,GIFT_0001_10,Gross sales,8,74.97
+Gift voucher,GIFT_0001_20,Excluded: zero price,1,0.0
+Gift voucher,GIFT_0001_20,Gross sales,9,167.05
+Gift voucher,GIFT_0001_30,Excluded: zero price,1,0.0
+Gift voucher,GIFT_0001_30,Gross sales,7,175.53
+Gift voucher,GIFT_0001_40,Gross sales,3,100.7
+Gift voucher,GIFT_0001_50,Gross sales,4,167.56
+Manual adjustment,M,Excluded: zero price,6,0.0
+Manual adjustment,M,Manual adjustments,566,-68671.64
+Non-sales entry,AMAZONFEE,Excluded: non-sales entry,34,-221520.5
+Non-sales entry,B,Excluded: non-sales entry,3,-11062.06
+Non-sales entry,BANK CHARGES,Excluded: non-sales entry,37,-7175.639
+Non-sales entry,CRUK,Excluded: non-sales entry,16,-7933.43
+Non-sales entry,S,Excluded: non-sales entry,63,-3049.39

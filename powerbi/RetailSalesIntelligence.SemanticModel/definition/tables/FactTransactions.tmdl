@@ -1,0 +1,88 @@
+/// One row per source row. Nothing is deleted: RevenueComponent shows how each row is treated.
+table FactTransactions
+
+	/// Transaction date (time removed).
+	column InvoiceDate
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+	/// Invoice number. A leading C marks a cancellation invoice.
+	column InvoiceNo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: InvoiceNo
+
+	column ProductCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+	column CustomerID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column Country
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Country
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Quantity
+
+	/// Unit price in GBP.
+	column UnitPrice
+		dataType: decimal
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		summarizeBy: none
+		sourceColumn: UnitPrice
+
+	/// Quantity x unit price, exact to four decimals.
+	column LineValue
+		dataType: decimal
+		isHidden
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		summarizeBy: none
+		sourceColumn: LineValue
+
+	/// Gross sales, Cancelled sales, Discounts, Manual adjustments, or a reason for exclusion.
+	column RevenueComponent
+		dataType: string
+		summarizeBy: none
+		sourceColumn: RevenueComponent
+
+	/// True for the second and later copies of a row identical in all eight source columns.
+	column IsDuplicateCopy
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: IsDuplicateCopy
+
+	partition FactTransactions = m
+		mode: import
+		source =
+				let
+				    Source = stg_ClassifiedTransactions,
+				    // R9: exact copies across all eight source columns, using the values as supplied
+				    SourceColumns = {"InvoiceNo", "StockCode", "Description", "Quantity", "InvoiceDate", "UnitPrice", "CustomerID", "Country"},
+				    Grouped = Table.Group(stg_RawTransactions, SourceColumns, {{"Rows", each List.Skip(List.Sort([SourceRow]), 1), type list}}),
+				    WithCopies = Table.SelectRows(Grouped, each not List.IsEmpty([Rows])),
+				    CopyRows = Table.Buffer(Table.FromColumns({List.Combine(WithCopies[Rows])}, type table [CopyRow = Int64.Type])),
+				    Joined = Table.NestedJoin(Source, {"SourceRow"}, CopyRows, {"CopyRow"}, "Copy", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Joined, "Copy", {"CopyRow"}),
+				    Flagged = Table.AddColumn(Expanded, "IsDuplicateCopy", each [CopyRow] <> null, type logical),
+				    // R5: rows without a customer ID stay in revenue and point to an Unknown member
+				    KnownCustomer = Table.ReplaceValue(Flagged, null, "Unknown", Replacer.ReplaceValue, {"CustomerID"}),
+				    DateOnly = Table.TransformColumns(KnownCustomer, {{"InvoiceDate", DateTime.Date, type date}}),
+				    Selected = Table.SelectColumns(DateOnly, {"InvoiceDate", "InvoiceNo", "ProductCode", "CustomerID", "Country",
+				        "Quantity", "UnitPrice", "LineValue", "RevenueComponent", "IsDuplicateCopy"})
+				in
+				    Selected

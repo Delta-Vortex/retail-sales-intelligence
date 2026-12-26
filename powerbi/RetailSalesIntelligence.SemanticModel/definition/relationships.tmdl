@@ -1,0 +1,15 @@
+relationship Fact_DimDate
+	fromColumn: FactTransactions.InvoiceDate
+	toColumn: DimDate.Date
+
+relationship Fact_DimProduct
+	fromColumn: FactTransactions.ProductCode
+	toColumn: DimProduct.ProductCode
+
+relationship Fact_DimCustomer
+	fromColumn: FactTransactions.CustomerID
+	toColumn: DimCustomer.CustomerID
+
+relationship Fact_DimCountry
+	fromColumn: FactTransactions.Country
+	toColumn: DimCountry.Country

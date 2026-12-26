@@ -1,0 +1,268 @@
+/// All report measures.
+table _Measures
+
+	/// Product, gift voucher and delivery lines on invoices that are not cancellations.
+	measure 'Gross Sales' = CALCULATE ( SUM ( FactTransactions[LineValue] ), KEEPFILTERS ( FactTransactions[RevenueComponent] = "Gross sales" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Product and delivery lines on cancellation invoices, shown as a positive amount, in the month of cancellation.
+	measure 'Cancelled Sales' = CALCULATE ( SUM ( FactTransactions[LineValue] ), KEEPFILTERS ( FactTransactions[RevenueComponent] = "Cancelled sales" ) ) * -1
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Discount lines (code D), shown as a positive amount. Not counted as cancellations.
+	measure 'Discounts' = CALCULATE ( SUM ( FactTransactions[LineValue] ), KEEPFILTERS ( FactTransactions[RevenueComponent] = "Discounts" ) ) * -1
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Net manual lines (code M). Can be positive or negative. Not counted as cancellations.
+	measure 'Manual Adjustments' = CALCULATE ( SUM ( FactTransactions[LineValue] ), KEEPFILTERS ( FactTransactions[RevenueComponent] = "Manual adjustments" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Headline KPI. Transaction revenue, not recognised accounting revenue.
+	measure 'Net Revenue' = [Gross Sales] - [Cancelled Sales] - [Discounts] + [Manual Adjustments]
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Net revenue from product lines only. Used for all product rankings.
+	measure 'Net Product Revenue' = CALCULATE ( [Net Revenue], KEEPFILTERS ( DimProduct[LineClass] = "Product" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Cancelled sales from product lines only.
+	measure 'Cancelled Product Sales' = CALCULATE ( [Cancelled Sales], KEEPFILTERS ( DimProduct[LineClass] = "Product" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Gross sales from product lines only.
+	measure 'Gross Product Sales' = CALCULATE ( [Gross Sales], KEEPFILTERS ( DimProduct[LineClass] = "Product" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 1 Revenue
+
+	/// Cancelled sales as a share of gross sales in the same period.
+	measure 'Cancellation Rate' = DIVIDE ( [Cancelled Sales], [Gross Sales] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 1 Revenue
+
+	/// Cancelled product sales as a share of gross product sales.
+	measure 'Product Cancellation Rate' = DIVIDE ( [Cancelled Product Sales], [Gross Product Sales] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 1 Revenue
+
+	/// Distinct invoices with at least one gross sales line.
+	measure 'Orders' = CALCULATE ( DISTINCTCOUNT ( FactTransactions[InvoiceNo] ), KEEPFILTERS ( FactTransactions[RevenueComponent] = "Gross sales" ) )
+		formatString: #,0
+		displayFolder: 2 Orders and products
+
+	/// Gross sales per order.
+	measure 'Average Order Value' = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 2 Orders and products
+
+	/// Product units on gross sales lines, before cancellations.
+	measure 'Units Sold' =
+			CALCULATE (
+			    SUM ( FactTransactions[Quantity] ),
+			    KEEPFILTERS ( FactTransactions[RevenueComponent] = "Gross sales" ),
+			    KEEPFILTERS ( DimProduct[LineClass] = "Product" )
+			)
+		formatString: #,0
+		displayFolder: 2 Orders and products
+
+	/// Distinct product codes with a gross sale.
+	measure 'Products Sold' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactTransactions[ProductCode] ),
+			    KEEPFILTERS ( FactTransactions[RevenueComponent] = "Gross sales" ),
+			    KEEPFILTERS ( DimProduct[LineClass] = "Product" )
+			)
+		formatString: #,0
+		displayFolder: 2 Orders and products
+
+	/// Distinct customer IDs with a gross sale. Rows without an ID are left out.
+	measure 'Active Customers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactTransactions[CustomerID] ),
+			    KEEPFILTERS ( FactTransactions[RevenueComponent] = "Gross sales" ),
+			    KEEPFILTERS ( DimCustomer[CustomerID] <> "Unknown" )
+			)
+		formatString: #,0
+		displayFolder: 3 Customers
+
+	/// Identified customers with two or more orders in the selected period.
+	measure 'Repeat Customers' =
+			COUNTROWS (
+			    FILTER ( VALUES ( DimCustomer[CustomerID] ), DimCustomer[CustomerID] <> "Unknown" && [Orders] >= 2 )
+			)
+		formatString: #,0
+		displayFolder: 3 Customers
+
+	/// Share of active customers with two or more orders.
+	measure 'Repeat Customer Rate' = DIVIDE ( [Repeat Customers], [Active Customers] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 3 Customers
+
+	/// Customers whose first purchase in the dataset falls in the period. Overstated early on, because history before December 2010 is not available.
+	measure 'First-time Customers' =
+			VAR FirstDay = MIN ( DimDate[Date] )
+			VAR LastDay = MAX ( DimDate[Date] )
+			RETURN
+			    CALCULATE (
+			        [Active Customers],
+			        KEEPFILTERS ( DimCustomer[FirstPurchaseDate] >= FirstDay && DimCustomer[FirstPurchaseDate] <= LastDay )
+			    )
+		formatString: #,0
+		displayFolder: 3 Customers
+
+	/// Active customers who first bought in an earlier period of the dataset.
+	measure 'Returning Customers' = [Active Customers] - [First-time Customers]
+		formatString: #,0
+		displayFolder: 3 Customers
+
+	/// Net revenue on rows with a customer ID.
+	measure 'Net Revenue Identified' = CALCULATE ( [Net Revenue], KEEPFILTERS ( DimCustomer[CustomerID] <> "Unknown" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 3 Customers
+
+	/// Net revenue on rows without a customer ID.
+	measure 'Net Revenue Without Customer ID' = CALCULATE ( [Net Revenue], KEEPFILTERS ( DimCustomer[CustomerID] = "Unknown" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 3 Customers
+
+	/// Identified net revenue per active customer.
+	measure 'Net Revenue per Customer' = DIVIDE ( [Net Revenue Identified], [Active Customers] )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 3 Customers
+
+	/// Net revenue outside the United Kingdom, leaving out Unspecified.
+	measure 'International Net Revenue' = CALCULATE ( [Net Revenue], KEEPFILTERS ( DimCountry[Market] = "International" ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 4 Markets
+
+	/// International net revenue as a share of net revenue.
+	measure 'International Share' = DIVIDE ( [International Net Revenue], [Net Revenue] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 4 Markets
+
+	/// Share of net revenue across the selected countries.
+	measure 'Share of Net Revenue' = DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], ALLSELECTED ( DimCountry ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 4 Markets
+
+	/// Net Revenue in the month before the selected month.
+	measure 'Net Revenue Previous Month' = CALCULATE ( [Net Revenue], PREVIOUSMONTH ( DimDate[Date] ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 5 Time comparison
+
+	/// Month-on-month change. Blank for December 2011, which is partial, and for December 2010, which has no earlier month.
+	measure 'Net Revenue MoM %' =
+			VAR IsOneCompleteMonth =
+			    HASONEVALUE ( DimDate[MonthStart] ) && SELECTEDVALUE ( DimDate[IsCompleteMonth] )
+			VAR Previous = [Net Revenue Previous Month]
+			RETURN
+			    IF ( IsOneCompleteMonth && NOT ISBLANK ( Previous ), DIVIDE ( [Net Revenue] - Previous, Previous ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5 Time comparison
+
+	/// Orders in the month before the selected month.
+	measure 'Orders Previous Month' = CALCULATE ( [Orders], PREVIOUSMONTH ( DimDate[Date] ) )
+		formatString: #,0
+		displayFolder: 5 Time comparison
+
+	/// Month-on-month change. Blank for December 2011, which is partial, and for December 2010, which has no earlier month.
+	measure 'Orders MoM %' =
+			VAR IsOneCompleteMonth =
+			    HASONEVALUE ( DimDate[MonthStart] ) && SELECTEDVALUE ( DimDate[IsCompleteMonth] )
+			VAR Previous = [Orders Previous Month]
+			RETURN
+			    IF ( IsOneCompleteMonth && NOT ISBLANK ( Previous ), DIVIDE ( [Orders] - Previous, Previous ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5 Time comparison
+
+	/// Net revenue for 1-9 December 2010. Ignores the month slicer.
+	measure 'Net Revenue 1-9 Dec 2010' =
+			CALCULATE (
+			    [Net Revenue],
+			    REMOVEFILTERS ( DimDate ),
+			    DATESBETWEEN ( DimDate[Date], DATE ( 2010, 12, 1 ), DATE ( 2010, 12, 9 ) )
+			)
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 5 Time comparison
+
+	/// Net revenue for 1-9 December 2011. Ignores the month slicer.
+	measure 'Net Revenue 1-9 Dec 2011' =
+			CALCULATE (
+			    [Net Revenue],
+			    REMOVEFILTERS ( DimDate ),
+			    DATESBETWEEN ( DimDate[Date], DATE ( 2011, 12, 1 ), DATE ( 2011, 12, 9 ) )
+			)
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 5 Time comparison
+
+	/// The only like-for-like year-on-year comparison the source supports.
+	measure 'Net Revenue 1-9 Dec YoY %' = DIVIDE ( [Net Revenue 1-9 Dec 2011] - [Net Revenue 1-9 Dec 2010], [Net Revenue 1-9 Dec 2010] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5 Time comparison
+
+	/// Rows loaded from the source.
+	measure 'Source Rows' = COUNTROWS ( FactTransactions )
+		formatString: #,0
+		displayFolder: 6 Data quality
+
+	/// Rows with no customer ID.
+	measure 'Rows Without Customer ID' = CALCULATE ( [Source Rows], KEEPFILTERS ( DimCustomer[CustomerID] = "Unknown" ) )
+		formatString: #,0
+		displayFolder: 6 Data quality
+
+	/// Rows with no customer ID as a share of all rows.
+	measure 'Share of Rows Without Customer ID' = DIVIDE ( [Rows Without Customer ID], [Source Rows] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 6 Data quality
+
+	/// Rows with a unit price of zero.
+	measure 'Zero-price Rows' = CALCULATE ( [Source Rows], KEEPFILTERS ( FactTransactions[UnitPrice] = 0 ) )
+		formatString: #,0
+		displayFolder: 6 Data quality
+
+	/// Second and later copies of identical rows. Retained in revenue.
+	measure 'Duplicate Copies' = CALCULATE ( [Source Rows], KEEPFILTERS ( FactTransactions[IsDuplicateCopy] = TRUE () ) )
+		formatString: #,0
+		displayFolder: 6 Data quality
+
+	/// How much net revenue would fall if exact copies were removed.
+	measure 'Net Revenue in Duplicate Copies' = CALCULATE ( [Net Revenue], KEEPFILTERS ( FactTransactions[IsDuplicateCopy] = TRUE () ) )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 6 Data quality
+
+	/// Signed value of all rows, including excluded ones. For auditing only.
+	measure 'Line Value' = SUM ( FactTransactions[LineValue] )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 6 Data quality
+
+	/// Cancelled Sales, showing zero instead of blank. For cards only.
+	measure 'Cancelled Sales (card)' = COALESCE ( [Cancelled Sales], 0 )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 7 Card display
+
+	/// Discounts, showing zero instead of blank. For cards only.
+	measure 'Discounts (card)' = COALESCE ( [Discounts], 0 )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 7 Card display
+
+	/// Manual Adjustments, showing zero instead of blank. For cards only.
+	measure 'Manual Adjustments (card)' = COALESCE ( [Manual Adjustments], 0 )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		displayFolder: 7 Card display
+
+	column Placeholder
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition _Measures = m
+		mode: import
+		source =
+				#table(type table [Placeholder = text], {})

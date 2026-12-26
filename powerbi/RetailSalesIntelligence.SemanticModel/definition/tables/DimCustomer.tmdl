@@ -1,0 +1,28 @@
+/// One row per customer ID, plus an Unknown member for rows without an ID.
+table DimCustomer
+
+	column CustomerID
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	/// First gross sale in the dataset. Purchases before December 2010 are not visible.
+	column FirstPurchaseDate
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: FirstPurchaseDate
+
+	partition DimCustomer = m
+		mode: import
+		source =
+				let
+				    Source = stg_ClassifiedTransactions,
+				    Identified = Table.SelectRows(Source, each [CustomerID] <> null),
+				    Grouped = Table.Group(Identified, {"CustomerID"}, {{"FirstPurchaseDate", each
+				        List.Min(Table.SelectRows(_, each [RevenueComponent] = "Gross sales")[InvoiceDate]), type nullable datetime}}),
+				    DateOnly = Table.TransformColumns(Grouped, {{"FirstPurchaseDate", each if _ = null then null else DateTime.Date(_), type nullable date}}),
+				    WithUnknown = Table.Combine({DateOnly, #table(type table [CustomerID = text, FirstPurchaseDate = nullable date], {{"Unknown", null}})})
+				in
+				    WithUnknown

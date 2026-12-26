@@ -1,0 +1,7 @@
+revenue_component,row_count,signed_value
+Cancelled sales,8833,-490663.71
+Discounts,77,-5696.22
+Excluded: non-sales entry,153,-250741.019
+Excluded: zero price,2515,0.0
+Gross sales,529765,10563520.523
+Manual adjustments,566,-68671.64

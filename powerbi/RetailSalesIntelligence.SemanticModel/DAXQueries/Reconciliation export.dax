@@ -1,0 +1,35 @@
+// Exports the figures compared with SQL in scripts/reconcile.py.
+// Values are text with four decimals, so nothing is lost to display rounding.
+EVALUATE
+UNION (
+    ROW ( "Scope", "headline", "Item", "net_revenue", "Value", FORMAT ( [Net Revenue], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "gross_sales", "Value", FORMAT ( [Gross Sales], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "cancelled_sales", "Value", FORMAT ( [Cancelled Sales], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "discounts", "Value", FORMAT ( [Discounts], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "manual_adjustments", "Value", FORMAT ( [Manual Adjustments], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "orders", "Value", FORMAT ( [Orders], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "units_sold", "Value", FORMAT ( [Units Sold], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "active_customers", "Value", FORMAT ( [Active Customers], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "repeat_customers", "Value", FORMAT ( [Repeat Customers], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "net_revenue_identified", "Value", FORMAT ( [Net Revenue Identified], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "net_product_revenue", "Value", FORMAT ( [Net Product Revenue], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "headline", "Item", "net_revenue_international", "Value", FORMAT ( [International Net Revenue], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( FactTransactions[RevenueComponent] ), "@v", [Source Rows] ), NOT ISBLANK ( [@v] ) ), "Scope", "component_rows", "Item", FactTransactions[RevenueComponent], "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( FactTransactions[RevenueComponent] ), "@v", [Line Value] ), NOT ISBLANK ( [@v] ) ), "Scope", "component_value", "Item", FactTransactions[RevenueComponent], "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Net Revenue] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_net_revenue", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Gross Sales] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_gross_sales", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Cancelled Sales] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_cancelled_sales", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Orders] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_orders", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Active Customers] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_active_customers", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimDate[MonthStart] ), "@v", [Net Revenue MoM %] ), NOT ISBLANK ( [@v] ) ), "Scope", "month_net_revenue_mom", "Item", FORMAT ( DimDate[MonthStart], "yyyy-MM-dd" ), "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimCountry[Country] ), "@v", [Net Revenue] ), NOT ISBLANK ( [@v] ) ), "Scope", "country_net_revenue", "Item", DimCountry[Country], "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimProduct[ProductCode] ), "@v", [Net Product Revenue] ), NOT ISBLANK ( [@v] ) ), "Scope", "product_net_revenue", "Item", DimProduct[ProductCode], "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    SELECTCOLUMNS ( FILTER ( ADDCOLUMNS ( VALUES ( DimCustomer[CustomerID] ), "@v", [Net Revenue Identified] ), NOT ISBLANK ( [@v] ) ), "Scope", "customer_net_revenue", "Item", DimCustomer[CustomerID], "Value", FORMAT ( [@v], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "yoy_net_revenue", "Item", "2010", "Value", FORMAT ( [Net Revenue 1-9 Dec 2010], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "yoy_net_revenue", "Item", "2011", "Value", FORMAT ( [Net Revenue 1-9 Dec 2011], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "quality", "Item", "duplicate_copies", "Value", FORMAT ( [Duplicate Copies], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "quality", "Item", "duplicate_net_revenue", "Value", FORMAT ( [Net Revenue in Duplicate Copies], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "quality", "Item", "missing_customer_rows", "Value", FORMAT ( [Rows Without Customer ID], "0.0000", "en-US" ) ),
+    ROW ( "Scope", "quality", "Item", "zero_price_rows", "Value", FORMAT ( [Zero-price Rows], "0.0000", "en-US" ) )
+)
+ORDER BY [Scope], [Item]

@@ -1,0 +1,50 @@
+/// Full path to the UCI workbook. Change this to your own copy before refreshing.
+expression RawFilePath = "C:\Users\victo\Documents\retail-sales-intelligence\data\raw\Online Retail.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+/// Staging: the workbook as supplied, typed, with its source row number.
+expression stg_RawTransactions =
+		let
+		    // Reads the original UCI workbook only. No prepared or intermediate file is used.
+		    Source = Excel.Workbook(File.Contents(RawFilePath), null, true),
+		    Sheet = Source{[Item = "Online Retail", Kind = "Sheet"]}[Data],
+		    Headers = Table.PromoteHeaders(Sheet, [PromoteAllScalars = true]),
+		    // Codes and IDs are text: some contain letters and none are quantities
+		    Typed = Table.TransformColumnTypes(Headers, {
+		        {"InvoiceNo", type text}, {"StockCode", type text}, {"Description", type text},
+		        {"Quantity", Int64.Type}, {"InvoiceDate", type datetime}, {"UnitPrice", Currency.Type},
+		        {"CustomerID", type text}, {"Country", type text}
+		    }, "en-GB"),
+		    // Row number in the source sheet (the header is row 1)
+		    Indexed = Table.AddIndexColumn(Typed, "SourceRow", 2, 1, Int64.Type)
+		in
+		    Indexed
+
+	annotation PBI_ResultType = Table
+
+/// Staging: rules R2, R3 and R6 from docs/business_rules.md.
+expression stg_ClassifiedTransactions =
+		let
+		    Source = stg_RawTransactions,
+		    // R6: one spelling per product code
+		    ProductCode = Table.AddColumn(Source, "ProductCode", each Text.Upper([StockCode]), type text),
+		    // R2: line class from the product code
+		    LineClass = Table.AddColumn(ProductCode, "LineClass", each
+		        if List.Contains({"POST", "DOT", "C2"}, [ProductCode]) then "Delivery"
+		        else if [ProductCode] = "M" then "Manual adjustment"
+		        else if [ProductCode] = "D" then "Discount"
+		        else if Text.StartsWith([ProductCode], "GIFT_") then "Gift voucher"
+		        else if List.Contains({"AMAZONFEE", "BANK CHARGES", "CRUK", "B", "S"}, [ProductCode]) then "Non-sales entry"
+		        else "Product", type text),
+		    LineValue = Table.AddColumn(LineClass, "LineValue", each Currency.From([Quantity] * [UnitPrice]), Currency.Type),
+		    // R3: revenue component. The order of the tests matters.
+		    Component = Table.AddColumn(LineValue, "RevenueComponent", each
+		        if [LineClass] = "Non-sales entry" then "Excluded: non-sales entry"
+		        else if [UnitPrice] = 0 then "Excluded: zero price"
+		        else if [LineClass] = "Discount" then "Discounts"
+		        else if [LineClass] = "Manual adjustment" then "Manual adjustments"
+		        else if Text.StartsWith([InvoiceNo], "C") then "Cancelled sales"
+		        else "Gross sales", type text)
+		in
+		    Component
+
+	annotation PBI_ResultType = Table

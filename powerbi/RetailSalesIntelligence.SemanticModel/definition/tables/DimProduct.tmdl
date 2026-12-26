@@ -1,0 +1,45 @@
+/// One row per product code, including delivery, adjustment and other non-product codes.
+table DimProduct
+
+	column ProductCode
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+	/// Most frequent description on gross sales lines; ties resolved alphabetically.
+	column ProductName
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ProductName
+
+	/// Code and name, unique per product.
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	/// Product, Delivery, Gift voucher, Discount, Manual adjustment or Non-sales entry.
+	column LineClass
+		dataType: string
+		summarizeBy: none
+		sourceColumn: LineClass
+
+	partition DimProduct = m
+		mode: import
+		source =
+				let
+				    Source = stg_ClassifiedTransactions,
+				    Codes = Table.Distinct(Table.SelectColumns(Source, {"ProductCode", "LineClass"})),
+				    // R7: most frequent description on gross sales lines, ties resolved alphabetically
+				    Named = Table.SelectRows(Source, each [RevenueComponent] = "Gross sales" and [Description] <> null),
+				    Trimmed = Table.TransformColumns(Named, {{"Description", Text.Trim, type text}}),
+				    Counted = Table.Group(Trimmed, {"ProductCode", "Description"}, {{"Uses", each Table.RowCount(_), Int64.Type}}),
+				    Sorted = Table.Buffer(Table.Sort(Counted, {{"ProductCode", Order.Ascending}, {"Uses", Order.Descending}, {"Description", Order.Ascending}})),
+				    Names = Table.Group(Sorted, {"ProductCode"}, {{"ProductName", each List.First([Description]), type text}}),
+				    Joined = Table.NestedJoin(Codes, {"ProductCode"}, Names, {"ProductCode"}, "Name", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Joined, "Name", {"ProductName"}),
+				    Filled = Table.ReplaceValue(Expanded, null, "(no sales description)", Replacer.ReplaceValue, {"ProductName"}),
+				    Label = Table.AddColumn(Filled, "Product", each [ProductCode] & " " & [ProductName], type text)
+				in
+				    Label
