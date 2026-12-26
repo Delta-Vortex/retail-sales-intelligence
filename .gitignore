@@ -1,0 +1,15 @@
+# Source data is downloaded by scripts/download_data.py, not versioned
+data/raw/*
+!data/raw/.gitkeep
+data/*.duckdb
+data/*.duckdb.wal
+
+# Power BI local state and cached data
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/unappliedChanges.json
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
