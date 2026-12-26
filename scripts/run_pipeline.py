@@ -46,7 +46,7 @@ def main() -> None:
     con = duckdb.connect(str(DATABASE))
     print("Loading raw workbook ...")
     load_raw(con)
-    for script in ("01_prepare.sql", "02_kpis.sql", "03_data_quality.sql"):
+    for script in ("01_prepare.sql", "02_kpis.sql", "03_data_quality.sql", "04_report_measures.sql"):
         print(f"Running sql/{script}")
         con.execute((ROOT / "sql" / script).read_text(encoding="utf-8"))
     views = [r[0] for r in con.execute(

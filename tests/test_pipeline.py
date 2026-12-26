@@ -76,3 +76,47 @@ def test_dimension_keys_are_unique_and_complete(one):
     assert one("SELECT count(*) - count(DISTINCT customer_id) FROM dim_customer") == (0,)
     assert one("""SELECT count(*) FROM fact_transactions f
                   LEFT JOIN dim_product p USING (product_code) WHERE p.product_code IS NULL""") == (0,)
+
+
+SEPARATE_MONTHS = "['2011-03-01', '2011-07-01', '2011-11-01']::DATE[]"
+
+
+def test_report_measures_agree_with_headline_view(one):
+    """Two separate SQL calculations of the same KPIs."""
+    columns = """net_revenue, gross_sales, cancelled_sales, discounts, manual_adjustments, orders, units_sold,
+                 active_customers, repeat_customers, net_product_revenue, average_order_value, international_share"""
+    assert one(f"SELECT {columns} FROM report_measures(NULL, NULL)") == one(f"SELECT {columns} FROM kpi_headline")
+
+
+def test_each_customer_is_first_time_in_exactly_one_month(one):
+    total = sum(one(f"SELECT first_time_customers FROM report_measures(NULL, [DATE '{y}-{m:02d}-01'])")[0]
+                for y, m in [(2010, 12)] + [(2011, m) for m in range(1, 13)])
+    assert (total,) == one("SELECT active_customers FROM kpi_headline")
+
+
+def test_first_time_customers_ignore_gaps_between_selected_months(one):
+    """Months in between (April, for example) must not count. The first version of the DAX measure got this wrong."""
+    separate = sum(one(f"SELECT first_time_customers FROM report_measures(NULL, [DATE '2011-{m}-01'])")[0]
+                   for m in ("03", "07", "11"))
+    assert one(f"SELECT first_time_customers FROM report_measures(NULL, {SEPARATE_MONTHS})") == (separate,)
+    assert separate == 962
+
+
+def test_non_consecutive_months_add_up(one):
+    assert one(f"SELECT net_revenue FROM report_measures(NULL, {SEPARATE_MONTHS})") == one(
+        "SELECT sum(net_revenue) FROM kpi_monthly WHERE month(month_start) IN (3, 7, 11)")
+
+
+def test_united_kingdom_has_no_international_revenue(one):
+    assert one("SELECT net_revenue_international FROM report_measures(['United Kingdom'], NULL)") == (None,)
+
+
+def test_partial_month_selection_has_no_month_on_month(one):
+    assert one("SELECT net_revenue_mom, orders_mom FROM report_measures(NULL, [DATE '2011-12-01'])") == (None, None)
+
+
+def test_no_sales_in_the_later_period_is_a_fall_of_100_percent(one):
+    """Australia sold in 1-9 December 2010 but not in 1-9 December 2011."""
+    earlier, later, change = one("""SELECT yoy_net_revenue_2010, yoy_net_revenue_2011, yoy_change
+                                    FROM report_measures(['Australia'], NULL)""")
+    assert earlier > 0 and later is None and change == -1

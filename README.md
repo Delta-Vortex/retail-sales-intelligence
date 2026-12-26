@@ -1,6 +1,6 @@
 # Retail Sales Intelligence
 
-An interactive Power BI report on 541,909 retail transactions, with every reported total checked against an independent SQL calculation.
+An interactive Power BI report on 541,909 retail transactions, with every measure it shows checked against an independent SQL calculation.
 
 > **Portfolio simulation.** The business request, the reviews and the "BI manager" are simulated. The data is a real, public dataset. This is not commercial work.
 
@@ -18,7 +18,7 @@ A commercial team works from raw transaction exports and needs one place to see 
 | Orders | 19,852 |
 | Active customers with an ID | 4,334 |
 | 1–9 December, year on year | +11.3% |
-| Power BI figures matching SQL | 8,328 of 8,328 |
+| Power BI figures matching SQL | 30,208 of 30,208 |
 
 - **Autumn is the peak.** September to November 2011 brought in 36% of net revenue.
 - **Some markets are one customer.** The Netherlands is the largest international market, but 98% of its revenue comes from a single customer.
@@ -49,6 +49,8 @@ flowchart LR
 ```
 
 Power Query prepares the data for the report. DuckDB prepares it again from the original file, so a preparation error on either side shows up as a difference.
+
+The reconciliation covers all measures shown in the report: in total, for each month and each country, for each product and customer listed, and for seven filter selections. Other filter combinations are not tested individually. See [validation](docs/validation.md).
 
 ## Run it
 

@@ -183,17 +183,14 @@ DIVIDE ( [Repeat Customers], [Active Customers] )
 
 ### First-time Customers
 
-Customers whose first purchase in the dataset falls in the period. Overstated early on, because history before December 2010 is not available.
+Customers whose first purchase in the dataset falls on a selected date, so gaps between selected months are not counted. Overstated early on, because history before December 2010 is not available.
 
 ```dax
 First-time Customers =
-VAR FirstDay = MIN ( DimDate[Date] )
-VAR LastDay = MAX ( DimDate[Date] )
-RETURN
-    CALCULATE (
-        [Active Customers],
-        KEEPFILTERS ( DimCustomer[FirstPurchaseDate] >= FirstDay && DimCustomer[FirstPurchaseDate] <= LastDay )
-    )
+CALCULATE (
+    [Active Customers],
+    KEEPFILTERS ( TREATAS ( VALUES ( DimDate[Date] ), DimCustomer[FirstPurchaseDate] ) )
+)
 ```
 
 ### Returning Customers

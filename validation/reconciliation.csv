@@ -1,15 +1,16 @@
-scope,items_compared,items_matching,largest_difference
-component_rows,6,6,0
-component_value,6,6,0
-country_net_revenue,38,38,0
-customer_net_revenue,4371,4371,0
-headline,12,12,0
-month_active_customers,13,13,0
-month_cancelled_sales,13,13,0
-month_gross_sales,13,13,0
-month_net_revenue,13,13,0
-month_net_revenue_mom,11,11,0
-month_orders,13,13,0
-product_net_revenue,3813,3813,0
-quality,4,4,0
-yoy_net_revenue,2,2,0
+area,figures_compared,figures_matching
+all data,39,39
+code,50,50
+country list,38,38
+country,1482,1482
+customer,8742,8742
+filter: December 2011,39,39
+"filter: France, October 2011",39,39
+filter: Germany,39,39
+"filter: Germany, March, July and November 2011",39,39
+"filter: International, March 2011",39,39
+"filter: March, July and November 2011",39,39
+filter: United Kingdom,39,39
+month,507,507
+product,19065,19065
+treatment,12,12
