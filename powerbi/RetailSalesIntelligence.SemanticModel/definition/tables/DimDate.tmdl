@@ -1,0 +1,61 @@
+/// Calendar for the period covered by the source, including the unreported rest of December 2011.
+table DimDate
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year
+
+	column MonthStart
+		dataType: dateTime
+		isHidden
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+	/// Month label. December 2011 is labelled as partial.
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthStart
+
+	/// Complete month, or Partial month for December 2011.
+	column MonthStatus
+		dataType: string
+		summarizeBy: none
+		sourceColumn: MonthStatus
+
+	column IsCompleteMonth
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: IsCompleteMonth
+
+	partition DimDate = m
+		mode: import
+		source =
+				let
+				    FirstDate = #date(2010, 12, 1),
+				    LastDate = #date(2011, 12, 31),
+				    // R8: the source stops on 9 December 2011, so that month is partial
+				    PartialMonth = #date(2011, 12, 1),
+				    Dates = List.Dates(FirstDate, Duration.Days(LastDate - FirstDate) + 1, #duration(1, 0, 0, 0)),
+				    Source = Table.FromColumns({Dates}, type table [Date = date]),
+				    Year = Table.AddColumn(Source, "Year", each Date.Year([Date]), Int64.Type),
+				    MonthStart = Table.AddColumn(Year, "MonthStart", each Date.StartOfMonth([Date]), type date),
+				    IsComplete = Table.AddColumn(MonthStart, "IsCompleteMonth", each [MonthStart] <> PartialMonth, type logical),
+				    Status = Table.AddColumn(IsComplete, "MonthStatus", each if [IsCompleteMonth] then "Complete month" else "Partial month", type text),
+				    Month = Table.AddColumn(Status, "Month", each
+				        Date.ToText([Date], "MMM yyyy", "en-GB") & (if [IsCompleteMonth] then "" else " (1-9)"), type text)
+				in
+				    Month

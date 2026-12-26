@@ -1,0 +1,26 @@
+/// Country recorded on the transaction, grouped into markets.
+table DimCountry
+
+	column Country
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Country
+
+	/// United Kingdom, International or Unspecified.
+	column Market
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Market
+
+	partition DimCountry = m
+		mode: import
+		source =
+				let
+				    Source = Table.Distinct(Table.SelectColumns(stg_RawTransactions, {"Country"})),
+				    Market = Table.AddColumn(Source, "Market", each
+				        if [Country] = "United Kingdom" then "United Kingdom"
+				        else if [Country] = "Unspecified" then "Unspecified"
+				        else "International", type text)
+				in
+				    Market

@@ -1,0 +1,15 @@
+id,check_name,row_count,value
+1,Source rows,541909,9747747.934
+2,Missing customer ID,135080,1447682.12
+3,"Missing customer ID, within net revenue",132480,1690654.71
+4,Missing description,1454,0.0
+5,Zero unit price,2515,0.0
+6,Negative unit price,2,-22124.12
+7,Negative quantity outside cancellation invoices,1336,0.0
+8,Cancellation invoice lines,9288,-896812.49
+9,Exact duplicate copies,5268,21740.98
+10,"Exact duplicate copies, within net revenue",5262,21750.72
+11,Descriptions with leading or trailing spaces,113452,
+12,Stock codes supplied in mixed case (distinct codes),112,
+13,Customers recorded under more than one country (distinct customers),8,
+14,Country recorded as Unspecified,446,4749.79
